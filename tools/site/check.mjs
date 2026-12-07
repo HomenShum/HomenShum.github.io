@@ -108,6 +108,24 @@ for (const [label, viewport, scheme] of [['desktop', { width: 1440, height: 1000
       if (active !== 'MAIN#main') problems.push(`${label} ${path}: skip link scrolled to #main but keyboard focus is on ${active}, not main#main`);
       await skipPage.close();
     }
+    if (path === '/skills/') {
+      const map = p.locator('.skill-map');
+      if ((await map.isVisible()) !== (label === 'desktop')) problems.push(label + ': skill map breakpoint');
+      if ((await p.locator('.skill-bucket').count()) !== 4) problems.push(label + ': skill graph groups missing');
+      await p.getByRole('navigation', {name:'Skill groups'}).getByRole('link',{name:'Shared work'}).click();
+      if (new URL(p.url()).hash !== '#shared-workflows') problems.push(label + ': skill group jump failed');
+      const section = p.locator('#shared-workflows');
+      const detail = section.locator('details').first();
+      const toggle = detail.locator('summary');
+      await toggle.focus();
+      await p.keyboard.press('Enter');
+      if (await detail.getAttribute('open') !== null) problems.push(label + ': keyboard collapse failed');
+      await p.keyboard.press('Enter');
+      if (await detail.getAttribute('open') === null) problems.push(label + ': keyboard expand failed');
+      await detail.getByRole('link',{name:'NodeRoom'}).click();
+      if (!new URL(p.url()).pathname.endsWith('/noderoom/')) problems.push(label + ': skill evidence link failed');
+      await p.goto(base + path, { waitUntil:'load' });
+    }
     if (path === '/') {
       if (r.previews.length !== 3) problems.push(`${label}: a visitor needs three selected-work previews`);
       for (const preview of r.previews) {

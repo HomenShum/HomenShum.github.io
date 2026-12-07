@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { skillBody, skillCss } from './skills.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // `node tools/site/build.mjs [outDir]`: default docs/; tools/site/check-build.mjs builds into a temp dir to prove docs/ is what this script makes.
@@ -190,14 +191,14 @@ function page({ urlPath, title, description, image, jsonld, body, main = "" }) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<style>${CSS}${urlPath === '/' ? SELECTED_CSS : ''}</style>
+<style>${CSS}${urlPath === '/' ? SELECTED_CSS : ''}${urlPath === '/skills/' ? skillCss : ''}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
 <header class="top"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Homen Shum</a>
-<nav aria-label="Primary"><a href="/#projects">Projects</a><a href="${GH}">GitHub</a><a href="${LINKEDIN}">LinkedIn</a></nav></header>
+<nav aria-label="Primary"><a href="/#projects">Projects</a>${urlPath === '/' || urlPath === '/skills/' ? '<a href="/skills/">Skill graph</a>' : ''}<a href="${GH}">GitHub</a><a href="${LINKEDIN}">LinkedIn</a></nav></header>
 <main id="main" tabindex="-1"${main ? ` class="${main}"` : ""}>
 ${body}
 </main>
@@ -321,12 +322,19 @@ ${demo(r, m, repoUrl)}
 fs.rmSync(out, { recursive: true, force: true });
 const write = (p, s) => { fs.mkdirSync(path.dirname(path.join(out, p)), { recursive: true }); fs.writeFileSync(path.join(out, p), s); };
 write('index.html', home());
+write('skills/index.html', page({
+  main: 'skill-page', urlPath: '/skills/', title: 'Skill graph | Homen Shum',
+  description: 'Explore Homen Shum’s capabilities in agent systems, shared work, verification, and creative tools through public projects.',
+  image: '/brand/HomenShum/social.png',
+  jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Skill graph', author: person },
+  body: skillBody({ esc, byRepo }),
+}));
 for (const r of repos) write(`${slug(r)}/index.html`, project(r));
 write('404.html', page({ urlPath: '/404.html', title: 'Not found · Homen Shum', description: 'This page does not exist.', image: '/brand/HomenShum/social.png', jsonld: { '@context': 'https://schema.org', ...person },
   body: `<section class="hero"><div><p class="eyebrow">404</p><h1>That page does not exist.</h1><div class="cta"><a class="btn primary" href="/">Back to all projects</a></div></div></section>` }));
 write('.nojekyll', '');
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}/</loc><lastmod>${newest.slice(0, 10)}</lastmod></url>\n${repos.map(r => `<url><loc>${SITE}/${slug(r)}/</loc><lastmod>${meta[r.repo].pushedAt.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}/</loc><lastmod>${newest.slice(0, 10)}</lastmod></url>\n<url><loc>${SITE}/skills/</loc></url>\n${repos.map(r => `<url><loc>${SITE}/${slug(r)}/</loc><lastmod>${meta[r.repo].pushedAt.slice(0, 10)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('assets/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#101317"/><rect x="10" y="10" width="12" height="12" rx="3" fill="#D97757"/></svg>`);
 fs.copyFileSync(path.join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), path.join(out, 'assets/inter.woff2'));
 fs.copyFileSync(path.join(root, 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2'), path.join(out, 'assets/mono.woff2'));
@@ -340,4 +348,4 @@ for (const r of [...repos, profile]) {
   fs.copyFileSync(path.join(root, 'brand', r.repo, 'social.png'), path.join(out, 'brand', r.repo, 'social.png')); // og:image
 }
 const size = p => fs.statSync(path.join(out, p)).size;
-console.log(`docs/: index ${(size('index.html') / 1024).toFixed(1)}KB, ${repos.length} project pages, sitemap ${repos.length + 1} urls`);
+console.log(`docs/: index ${(size('index.html') / 1024).toFixed(1)}KB, ${repos.length} project pages, sitemap ${repos.length + 2} urls`);
